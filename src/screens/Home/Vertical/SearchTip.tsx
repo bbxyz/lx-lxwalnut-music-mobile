@@ -1,0 +1,164 @@
+import { useRef, useImperativeHandle, forwardRef, useState, useEffect, useCallback } from 'react'
+import SearchTipList, {
+  type SearchTipListProps as _SearchTipListProps,
+  type SearchTipListType as _SearchTipListType,
+} from '@/components/SearchTipList'
+import Button from '@/components/common/Button'
+import { createStyle } from '@/utils/tools'
+import Text from '@/components/common/Text'
+import { scaleSizeH } from '@/utils/pixelRatio'
+import musicSdk from '@/utils/musicSdk'
+import { debounce } from '@/utils'
+
+export const ITEM_HEIGHT = scaleSizeH(36)
+
+/**
+ * Search suggestions (tip search) are only implemented by kuwo in this repo.
+ * Every other platform has no tipSearch module, so the suggestion list stays
+ * empty there — this matches the pre-1128 behaviour, where only kuwo returned
+ * suggestions. Keep this as an optional field so a platform without tipSearch
+ * simply shows no dropdown instead of crashing.
+ */
+interface TipSearchModule {
+  tipSearch?: {
+    search: (keyword: string) => Promise<string[]>
+  }
+}
+
+export interface SearchTipType {
+  search: (keyword: string) => void
+  hide: () => void
+}
+
+interface SearchTipProps {
+  source: string
+  onSearch: (keyword: string) => void
+}
+
+// Only used as the slide-in animation origin of SearchTipList (translateY = -height / 2).
+const TIP_ANIM_HEIGHT = 200
+
+const SearchTip = forwardRef<SearchTipType, SearchTipProps>(({ source, onSearch }, ref) => {
+  const searchTipListRef = useRef<_SearchTipListType<string>>(null)
+  const [visible, setVisible] = useState(false)
+  const visibleListRef = useRef(false)
+  const mountedRef = useRef(false)
+  const sourceRef = useRef(source)
+  const lastKeywordRef = useRef('')
+  sourceRef.current = source
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  const requestTip = useCallback(
+    debounce((keyword: string) => {
+      const sdk = musicSdk[sourceRef.current as keyof typeof musicSdk] as
+        | TipSearchModule
+        | undefined
+      const tipSearch = sdk?.tipSearch
+      if (!tipSearch || typeof tipSearch.search !== 'function') {
+        searchTipListRef.current?.setList([])
+        return
+      }
+      lastKeywordRef.current = keyword
+      void tipSearch
+        .search(keyword)
+        .then((list) => {
+          if (!mountedRef.current) return
+          if (lastKeywordRef.current !== keyword) return
+          if (!visibleListRef.current) return
+          searchTipListRef.current?.setList(Array.isArray(list) ? list : [])
+        })
+        .catch(() => {
+          searchTipListRef.current?.setList([])
+        })
+    }, 200),
+    []
+  )
+
+  const applySearch = (keyword: string) => {
+    if (!keyword) {
+      searchTipListRef.current?.setList([])
+      return
+    }
+    requestTip(keyword)
+  }
+
+  // Tapping the blank area closes the dropdown. Clear the pending state too so a
+  // debounced response arriving afterwards cannot re-open it.
+  const handlePressBg = () => {
+    visibleListRef.current = false
+    lastKeywordRef.current = ''
+    searchTipListRef.current?.setList([])
+  }
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      search(keyword) {
+        visibleListRef.current = true
+        if (!visible) {
+          setVisible(true)
+          requestAnimationFrame(() => {
+            searchTipListRef.current?.setHeight(TIP_ANIM_HEIGHT)
+            applySearch(keyword)
+          })
+        } else {
+          searchTipListRef.current?.setHeight(TIP_ANIM_HEIGHT)
+          applySearch(keyword)
+        }
+      },
+      hide: handlePressBg,
+    }),
+    [visible]
+  )
+
+  // QQ / NetEase suggestions are shown as "song - artist" so same-name tracks are
+  // distinguishable, but feeding that whole string into search usually matches
+  // nothing. Search on the song name only; plain hot words (Kugou / Kuwo) have no
+  // " - " separator and pass through untouched.
+  const pickKeyword = (suggestion: string) => {
+    const separator = suggestion.indexOf(' - ')
+    return separator > 0 ? suggestion.slice(0, separator).trim() : suggestion
+  }
+
+  const renderItem: _SearchTipListProps<string>['renderItem'] = ({ item }) => (
+    <Button style={styles.item} onPress={() => onSearch(pickKeyword(item))}>
+      <Text numberOfLines={1}>{item}</Text>
+    </Button>
+  )
+  const getkey: _SearchTipListProps<string>['keyExtractor'] = (_item, index) => String(index)
+  const getItemLayout: _SearchTipListProps<string>['getItemLayout'] = (_data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  })
+
+  return visible ? (
+    <SearchTipList
+      ref={searchTipListRef}
+      renderItem={renderItem}
+      onPressBg={handlePressBg}
+      keyExtractor={getkey}
+      getItemLayout={getItemLayout}
+    />
+  ) : null
+})
+
+SearchTip.displayName = 'SearchTip'
+
+export default SearchTip
+
+const styles = createStyle({
+  item: {
+    height: ITEM_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 15,
+    paddingRight: 15,
+  },
+})

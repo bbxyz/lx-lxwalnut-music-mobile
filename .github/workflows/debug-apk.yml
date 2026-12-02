@@ -1,0 +1,47 @@
+name: Debug APK
+
+# Manual debug build for testing a branch/fork. No signing secrets required:
+# assembleDebug uses the default debug keystore and the app id gets a .dev suffix,
+# so the result can be installed alongside a release build.
+on:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  Android:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out git repository
+        uses: actions/checkout@v4
+
+      - name: Setup Env
+        uses: ./.github/actions/setup
+
+      - name: Build Debug APK
+        env:
+          DISABLE_SVG: 1
+        shell: bash
+        run: |
+          cd android
+          # CI uses JAVA_HOME from actions/setup-java, not a machine-local JDK path.
+          sed -i '/^org.gradle.java.home=/d' gradle.properties
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - name: List APK files
+        shell: bash
+        run: |
+          find android/app/build/outputs/apk -name '*.apk' -type f -print
+          md5sum android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

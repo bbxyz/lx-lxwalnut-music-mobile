@@ -22,6 +22,7 @@ import { updateSetting } from '@/core/common'
 import settingState from '@/store/setting/state'
 
 const MAX_MIN = 1440
+const PRESET_MINUTES = [10, 20, 30, 60]
 const rxp = /([1-9]\d*)/
 const formatTime = (time: number) => {
   // d = d ? d.toString() + ':' : ''
@@ -61,6 +62,7 @@ interface TimeInputType {
   setText: (text: string) => void
   getText: () => string
   focus: () => void
+  blur: () => void
 }
 const TimeInput = forwardRef<TimeInputType, {}>((props, ref) => {
   const theme = useTheme()
@@ -77,6 +79,9 @@ const TimeInput = forwardRef<TimeInputType, {}>((props, ref) => {
     },
     focus() {
       inputRef.current?.focus()
+    },
+    blur() {
+      inputRef.current?.blur()
     },
   }))
 
@@ -187,13 +192,11 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
       stopTimeoutExit()
       toast(t('timeout_exit_tip_cancel'))
     }
-    const handleConfirm = () => {
-      let timeStr = timeInputRef.current?.getText() ?? ''
+    const applyTime = (timeStr: string) => {
       if (rxp.test(timeStr)) {
         timeStr = RegExp.$1
         if (parseInt(timeStr) > MAX_MIN) {
           toast(t('timeout_exit_tip_max', { num: MAX_MIN }))
-          // timeStr = timeStr.substring(0, timeStr.length - 1)
           return
         }
       } else {
@@ -206,16 +209,45 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
       startTimeoutExit(time * 60)
       toast(t('timeout_exit_tip_on', { time: formatTime(getTimeoutExitTime()) }))
       updateSetting({ 'player.timeoutExit': String(time) })
+      timeInputRef.current?.setText(String(time))
       subPanelRef.current?.hide?.()
     }
 
+    const handleConfirm = () => {
+      applyTime(timeInputRef.current?.getText() ?? '')
+    }
+
+    // Presets fill the input and dismiss the keyboard, so a common duration can be
+    // chosen without ever touching the soft keyboard. The user still confirms via
+    // the button below, and manual input remains fully available.
+    const handlePreset = (minutes: number) => {
+      timeInputRef.current?.blur()
+      timeInputRef.current?.setText(String(minutes))
+    }
+
     return (
-      <SubPanel ref={subPanelRef} title={t('timeout_exit_title')} height={340}>
+      <SubPanel ref={subPanelRef} title={t('timeout_exit_title')} height={420} keyboardAware>
         <View style={{ paddingHorizontal: 16 }}>
           <Status />
           <View style={styles.inputContent}>
             <TimeInput ref={timeInputRef} />
             <Text style={styles.inputLabel}>{t('timeout_exit_min')}</Text>
+          </View>
+          <View style={styles.presetRow}>
+            {PRESET_MINUTES.map((minutes) => (
+              <TouchableOpacity
+                key={minutes}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={`${minutes}${t('timeout_exit_min')}`}
+                onPress={() => handlePreset(minutes)}
+                style={[styles.presetBtn, { borderColor: surface.border }]}
+              >
+                <Text size={13} color={theme['c-primary']}>
+                  {minutes}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
           <Setting />
           <View style={styles.btnRow}>
@@ -280,6 +312,19 @@ const styles = createStyle({
   },
   inputLabel: {
     marginLeft: 8,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  presetBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
   },
 
   btnRow: {
