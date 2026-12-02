@@ -13,11 +13,9 @@ import { debounce } from '@/utils'
 export const ITEM_HEIGHT = scaleSizeH(36)
 
 /**
- * Search suggestions (tip search) are only implemented by kuwo in this repo.
- * Every other platform has no tipSearch module, so the suggestion list stays
- * empty there — this matches the pre-1128 behaviour, where only kuwo returned
- * suggestions. Keep this as an optional field so a platform without tipSearch
- * simply shows no dropdown instead of crashing.
+ * Optional tipSearch interface. Kuwo returns plain hot words (the same data
+ * Q-music shows in its aggregate search); other platforms return song results.
+ * Kept optional so a source without tipSearch simply shows no dropdown.
  */
 interface TipSearchModule {
   tipSearch?: {
@@ -58,26 +56,49 @@ const SearchTip = forwardRef<SearchTipType, SearchTipProps>(({ source, onSearch 
 
   const requestTip = useCallback(
     debounce((keyword: string, requestId: number) => {
-      const sdk = musicSdk[sourceRef.current as keyof typeof musicSdk] as
+      const showList = (list: string[]) => {
+        if (!mountedRef.current) return
+        if (requestIdRef.current !== requestId) return
+        if (!visibleListRef.current) return
+        searchTipListRef.current?.setList(Array.isArray(list) ? list : [])
+      }
+
+      const currentSdk = musicSdk[sourceRef.current as keyof typeof musicSdk] as
         | TipSearchModule
         | undefined
-      const tipSearch = sdk?.tipSearch
-      if (!tipSearch || typeof tipSearch.search !== 'function') {
-        searchTipListRef.current?.setList([])
+      const currentTipSearch = currentSdk?.tipSearch
+
+      // Kuwo's plain hot words are preferred for every platform — this is the
+      // same source Q-music uses in its aggregate search. Fall back to the
+      // selected platform's own tip search when kuwo has no result or fails.
+      const fallbackToCurrent = () => {
+        if (
+          sourceRef.current === 'kw' ||
+          !currentTipSearch ||
+          typeof currentTipSearch.search !== 'function'
+        ) {
+          showList([])
+          return
+        }
+        void currentTipSearch
+          .search(keyword)
+          .then(showList)
+          .catch(() => showList([]))
+      }
+
+      const kwSdk = musicSdk.kw as TipSearchModule | undefined
+      const kwTipSearch = kwSdk?.tipSearch
+      if (!kwTipSearch || typeof kwTipSearch.search !== 'function') {
+        fallbackToCurrent()
         return
       }
-      void tipSearch
+      void kwTipSearch
         .search(keyword)
         .then((list) => {
-          if (!mountedRef.current) return
-          if (requestIdRef.current !== requestId) return
-          if (!visibleListRef.current) return
-          searchTipListRef.current?.setList(Array.isArray(list) ? list : [])
+          if (Array.isArray(list) && list.length) showList(list)
+          else fallbackToCurrent()
         })
-        .catch(() => {
-          if (requestIdRef.current !== requestId) return
-          searchTipListRef.current?.setList([])
-        })
+        .catch(fallbackToCurrent)
     }, 200),
     []
   )
