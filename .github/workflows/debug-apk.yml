@@ -1,8 +1,9 @@
 name: Debug APK
 
-# Manual debug build for testing a branch/fork. No signing secrets required:
-# assembleDebug uses the default debug keystore and the app id gets a .dev suffix,
-# so the result can be installed alongside a release build.
+# Manual release-signed APK build for testing a branch/fork. Uses the repository's
+# bundled debug.keystore (android/app/debug.keystore) so no signing secrets are
+# needed. minifyEnabled/R8 is active in the release variant, so the APK stays the
+# same size as the upstream release. Only arm64-v8a is built.
 on:
   workflow_dispatch:
 
@@ -11,7 +12,7 @@ env:
 
 jobs:
   Android:
-    name: Build Debug APK
+    name: Build Release APK (arm64-v8a)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,7 +23,7 @@ jobs:
       - name: Setup Env
         uses: ./.github/actions/setup
 
-      - name: Build Debug APK
+      - name: Build Release APK
         env:
           DISABLE_SVG: 1
         shell: bash
@@ -31,17 +32,22 @@ jobs:
           # CI uses JAVA_HOME from actions/setup-java, not a machine-local JDK path.
           sed -i '/^org.gradle.java.home=/d' gradle.properties
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease \
+            -PreactNativeArchitectures=arm64-v8a \
+            -PMYAPP_UPLOAD_STORE_FILE=debug.keystore \
+            -PMYAPP_UPLOAD_STORE_PASSWORD=android \
+            -PMYAPP_UPLOAD_KEY_ALIAS=androiddebugkey \
+            -PMYAPP_UPLOAD_KEY_PASSWORD=android
 
       - name: List APK files
         shell: bash
         run: |
           find android/app/build/outputs/apk -name '*.apk' -type f -print
-          md5sum android/app/build/outputs/apk/debug/*.apk
+          md5sum android/app/build/outputs/apk/release/*.apk
 
-      - name: Upload Debug APKs
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: release-apk-arm64
+          path: android/app/build/outputs/apk/release/*arm64-v8a*.apk
           if-no-files-found: error
