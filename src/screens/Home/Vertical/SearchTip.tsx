@@ -45,6 +45,8 @@ const SearchTip = forwardRef<SearchTipType, SearchTipProps>(({ source, onSearch 
   const mountedRef = useRef(false)
   const sourceRef = useRef(source)
   const lastKeywordRef = useRef('')
+  const requestIdRef = useRef(0)
+  const firstRenderRef = useRef(true)
   sourceRef.current = source
 
   useEffect(() => {
@@ -55,7 +57,7 @@ const SearchTip = forwardRef<SearchTipType, SearchTipProps>(({ source, onSearch 
   }, [])
 
   const requestTip = useCallback(
-    debounce((keyword: string) => {
+    debounce((keyword: string, requestId: number) => {
       const sdk = musicSdk[sourceRef.current as keyof typeof musicSdk] as
         | TipSearchModule
         | undefined
@@ -64,16 +66,16 @@ const SearchTip = forwardRef<SearchTipType, SearchTipProps>(({ source, onSearch 
         searchTipListRef.current?.setList([])
         return
       }
-      lastKeywordRef.current = keyword
       void tipSearch
         .search(keyword)
         .then((list) => {
           if (!mountedRef.current) return
-          if (lastKeywordRef.current !== keyword) return
+          if (requestIdRef.current !== requestId) return
           if (!visibleListRef.current) return
           searchTipListRef.current?.setList(Array.isArray(list) ? list : [])
         })
         .catch(() => {
+          if (requestIdRef.current !== requestId) return
           searchTipListRef.current?.setList([])
         })
     }, 200),
@@ -85,14 +87,33 @@ const SearchTip = forwardRef<SearchTipType, SearchTipProps>(({ source, onSearch 
       searchTipListRef.current?.setList([])
       return
     }
-    requestTip(keyword)
+    lastKeywordRef.current = keyword
+    const requestId = ++requestIdRef.current
+    requestTip(keyword, requestId)
   }
+
+  // Switching platform must re-run suggestion with the current word, otherwise the
+  // dropdown only refreshes after the user edits the text. The requestId discards a
+  // late response from the previous platform.
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false
+      return
+    }
+    searchTipListRef.current?.setList([])
+    const keyword = lastKeywordRef.current
+    if (!keyword || !visibleListRef.current) return
+    const requestId = ++requestIdRef.current
+    requestTip(keyword, requestId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source])
 
   // Tapping the blank area closes the dropdown. Clear the pending state too so a
   // debounced response arriving afterwards cannot re-open it.
   const handlePressBg = () => {
     visibleListRef.current = false
     lastKeywordRef.current = ''
+    requestIdRef.current++
     searchTipListRef.current?.setList([])
   }
 

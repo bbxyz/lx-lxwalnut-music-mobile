@@ -444,7 +444,8 @@ const SearchPage = memo(() => {
   const handleSourceChange = useCallback(
     (next: PlatformId) => {
       cancelPendingSearch()
-      tipRef.current?.hide()
+      // Keep the suggestion dropdown alive: SearchTip re-runs tip search for the
+      // new platform via its source effect. Hiding here would cancel that.
       setSource(next)
       const supported = typesForPlatform(next)
       setType((current) => (supported.includes(current) ? current : supported[0]))
