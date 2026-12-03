@@ -793,7 +793,7 @@
   "understand": "已了解 👌",
   "user_api__init_failed_alert": "自訂源「{name}」初始化失敗：",
   "user_api_add_failed_tip": "無效的自訂源檔案",
-  "user_api_auto_update": "自動更新（啟動時檢查）",
+  "user_api_auto_update": "啟動時自動更新",
   "user_api_update": "更新",
   "user_api_update_all": "全部更新",
   "user_api_updating": "更新中...",

@@ -22,6 +22,7 @@ import {
 import ModalContent from './ModalContent'
 import { checkUpdate, downloadUpdate, hideModal, setIgnoreVersion } from '@/core/version'
 import announcementImages from '@/resources/images/announcement'
+import { LOCAL_CHANGE_LOG } from '@/config/changeLog'
 
 const resolveImageSource = (url: string) => {
   if (url.startsWith('local://')) {
@@ -318,31 +319,28 @@ const Content = memo(
         <Text style={styles.title}>{title}</Text>
         <ScrollView style={styles.content} keyboardShouldPersistTaps={'always'}>
           <Text style={styles.label}>
-            {t('version_label_latest_ver')}
-            {newVersionInfo?.version}
-          </Text>
-          <Text style={styles.label}>
             {t('version_label_current_ver')}
             {currentVersion}
           </Text>
-          {newVersionInfo?.desc ? (
-            <View>
-              <Text style={styles.label}>{t('version_label_change_log')}</Text>
-              <View style={{ paddingLeft: 10, marginTop: 5 }}>
-                <MarkdownText content={newVersionInfo.desc} />
-              </View>
+          <Text style={styles.label}>
+            {t('version_label_latest_ver')}
+            {newVersionInfo?.version}
+          </Text>
+          {/* 2026-12-03: 本机构建的修改记录（替代上游 26.11.28 日志首先展示）。 */}
+          <View style={{ marginTop: 8 }}>
+            <Text style={styles.label}>本机构建更新内容</Text>
+            <View style={{ paddingLeft: 10, marginTop: 5 }}>
+              {LOCAL_CHANGE_LOG.map((entry) => (
+                <View key={entry.version} style={{ marginBottom: 10 }}>
+                  <Text style={styles.label}>{`v${entry.version} (${entry.date})`}</Text>
+                  {entry.items.map((item) => (
+                    <Text key={item} style={styles.label}>{`· ${item}`}</Text>
+                  ))}
+                </View>
+              ))}
             </View>
-          ) : null}
-          {history.length ? (
-            <View style={styles.history}>
-              <Text style={styles.label}>{t('version_label_history')}</Text>
-              <View style={{ paddingLeft: 10, marginTop: 5 }}>
-                {history.map((item, index) => (
-                  <VersionItem key={index} version={item.version} desc={item.desc} />
-                ))}
-              </View>
-            </View>
-          ) : null}
+          </View>
+          {/* 2026-12-03: 上游 26.11.28 的远程更新日志与历史不再展示，只显示本机构建的真实修改项。 */}
         </ScrollView>
       </View>
     )
