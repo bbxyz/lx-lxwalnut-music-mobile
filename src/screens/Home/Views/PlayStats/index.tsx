@@ -9,15 +9,17 @@ import Overview from './views/Overview'
 import CalendarView from './views/CalendarView'
 import LibraryAnalysis from './views/LibraryAnalysis'
 import ConfigView from './views/ConfigView'
+import HistoryView from './views/HistoryView'
 
-type ActiveTab = 'overview' | 'calendar' | 'library' | 'config'
-
-const TABS: { id: ActiveTab; key: string }[] = [
+const TABS = [
   { id: 'overview', key: 'play_stats_tab_overview' },
+  { id: 'history', key: 'play_stats_tab_history' },
   { id: 'calendar', key: 'play_stats_tab_calendar' },
   { id: 'library', key: 'play_stats_tab_library' },
   { id: 'config', key: 'play_stats_tab_config' },
-]
+] as const
+
+type ActiveTab = (typeof TABS)[number]['id']
 
 export default memo(() => {
   const theme = useTheme()
@@ -51,6 +53,7 @@ export default memo(() => {
       ) : (
         <>
           {tab === 'overview' ? <Overview list={list} now={now} /> : null}
+          {tab === 'history' ? <HistoryView /> : null}
           {tab === 'calendar' ? <CalendarView list={list} now={now} /> : null}
           {tab === 'library' ? <LibraryAnalysis /> : null}
           {tab === 'config' ? <ConfigView /> : null}

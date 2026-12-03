@@ -225,9 +225,11 @@ export const setUserApiList: (typeof action)['setUserApiList'] = (list) => {
   action.setUserApiList(list)
 }
 
-export const importUserApi = async (script: string) => {
+// 2026-12-03: sourceUrl 记录来源链接（从网络安装时传入），供音源自动更新使用。
+export const importUserApi = async (script: string, sourceUrl?: string) => {
   const info = await addUserApi(script)
   action.addUserApi(info)
+  if (sourceUrl) await updateUserApiMeta(info.id, { sourceUrl })
   await setUserApi(info.id)
   global.app_event.webdavSyncChanged('settings')
 }

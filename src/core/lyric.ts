@@ -17,6 +17,12 @@ import {
 } from '@/core/desktopLyric'
 import { getPosition } from '@/plugins/player'
 import playerState from '@/store/player/state'
+// 2026-12-03: 状态栏歌词（词幕 Provider，参考 Q-music）：歌词与播放状态变化时同步推送。
+import {
+  setStatusBarLyric,
+  syncStatusBarLyricPlayback,
+  setStatusBarLyricOptions,
+} from './statusBarLyric'
 
 /**
  * init lyric
@@ -38,6 +44,7 @@ const handleSetLyric = async (
 ) => {
   lrcSetLyric(lyric, translation, romalrc, wordLyric)
   await setDesktopLyric(lyric, translation, romalrc, wordLyric)
+  void setStatusBarLyric(lyric, translation, romalrc)
 }
 
 /**
@@ -47,6 +54,7 @@ const handleSetLyric = async (
 export const handlePlay = (time: number) => {
   lrcPlay(time)
   void playDesktopLyric(time)
+  void syncStatusBarLyricPlayback()
 }
 
 /**
@@ -55,6 +63,7 @@ export const handlePlay = (time: number) => {
 export const pause = () => {
   lrcPause()
   void pauseDesktopLyric()
+  void syncStatusBarLyricPlayback()
 }
 
 /**
@@ -71,6 +80,7 @@ export const stop = () => {
 export const setPlaybackRate = async (playbackRate: number) => {
   lrcSetPlaybackRate(playbackRate)
   await setDesktopLyricPlaybackRate(playbackRate)
+  setStatusBarLyricOptions()
   if (playerState.isPlay) {
     setTimeout(() => {
       void getPosition().then((position) => {
@@ -87,6 +97,7 @@ export const setPlaybackRate = async (playbackRate: number) => {
 export const toggleTranslation = async (isShowTranslation: boolean) => {
   lrcToggleTranslation(isShowTranslation)
   await toggleDesktopLyricTranslation(isShowTranslation)
+  setStatusBarLyricOptions()
   if (playerState.isPlay) play()
 }
 
@@ -97,6 +108,7 @@ export const toggleTranslation = async (isShowTranslation: boolean) => {
 export const toggleRoma = async (isShowLyricRoma: boolean) => {
   lrcToggleRoma(isShowLyricRoma)
   await toggleDesktopLyricRoma(isShowLyricRoma)
+  setStatusBarLyricOptions()
   if (playerState.isPlay) play()
 }
 
