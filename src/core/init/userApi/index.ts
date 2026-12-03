@@ -16,6 +16,7 @@ import {
   setUserApiIgnoredUpdate,
   setUserApiList,
   setUserApiStatus,
+  updateUserApisFromUrls,
   type UserApiAdapter,
   type UserApiRuntimeApis,
 } from '@/core/userApi'
@@ -266,6 +267,16 @@ export default async (setting: LX.AppSetting) => {
 
   const list = await getUserApiList()
   setUserApiList(list)
+  // 2026-12-03: 启动时对勾选了"自动更新"且记录了 sourceUrl 的音源做静默批量更新
+  // （参考 Q-music）。失败静默：单个音源更新失败不影响启动，也不弹窗打扰。
+  const autoIds = list.filter((api) => api.autoUpdate && api.sourceUrl).map((api) => api.id)
+  if (autoIds.length) {
+    void updateUserApisFromUrls(autoIds)
+      .then(({ summary }) => {
+        if (summary.updated > 0) log.info(`user_api auto update: ${summary.updated} updated`)
+      })
+      .catch(() => {})
+  }
   const configuredApiIds = new Set<string>([setting['common.apiSource']])
   if (setting['common.apiSourceMode'] === 'platform') {
     if (supportsMultiUserApi) {

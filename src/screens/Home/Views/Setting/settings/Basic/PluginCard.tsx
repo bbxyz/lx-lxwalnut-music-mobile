@@ -43,8 +43,12 @@ interface PluginCardProps {
   active: boolean
   statusLabel: string
   allowShowUpdateAlert: boolean
+  autoUpdate: boolean
+  updatingLabel?: string
   onActiveChange: (active: boolean) => void
   onAllowUpdateAlertChange: (enabled: boolean) => void
+  onAutoUpdateChange: (enabled: boolean) => void
+  onUpdate: () => void
   onShare: () => void
   onUninstall: () => void
   onExport: () => void
@@ -60,8 +64,12 @@ export default memo(
     active,
     statusLabel,
     allowShowUpdateAlert,
+    autoUpdate,
+    updatingLabel,
     onActiveChange,
     onAllowUpdateAlertChange,
+    onAutoUpdateChange,
+    onUpdate,
     onShare,
     onUninstall,
     onExport,
@@ -115,6 +123,11 @@ export default memo(
               {t('plugin_card_author', { author })}
             </Text>
           ) : null}
+          {updatingLabel ? (
+            <Text size={12} color={theme['c-primary']} style={styles.status}>
+              {updatingLabel}
+            </Text>
+          ) : null}
           {statusLabel ? (
             <Text size={12} color={theme['c-font-label']} style={styles.status}>
               {statusLabel}
@@ -129,7 +142,18 @@ export default memo(
             size={0.7}
           />
         </View>
+        {/* 2026-12-03: 音源自动更新（参考 Q-music）。没有 sourceUrl 的音源也可勾选，
+            但更新时会因缺少链接被跳过（与 Q-music 行为一致）。 */}
+        <View style={styles.switchRow}>
+          <CheckBox
+            check={autoUpdate}
+            label={t('user_api_auto_update')}
+            onChange={onAutoUpdateChange}
+            size={0.7}
+          />
+        </View>
         <View style={styles.actions}>
+          <ActionBtn icon="arrow-path" label={t('user_api_update')} onPress={onUpdate} />
           <ActionBtn
             icon="trash-outline"
             label={t('plugin_card_uninstall')}

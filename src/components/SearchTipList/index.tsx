@@ -129,7 +129,7 @@ const BLUR_AMOUNT = 10
 const FrostedSurface = memo(({ children }: { children: React.ReactNode }) => {
   const theme = useTheme()
   const opacitySetting = useSettingValue('theme.searchTipOpacity')
-  const tintAlpha = Math.min(1, Math.max(0, (opacitySetting ?? 100) / 100))
+  const tintAlpha = Math.min(1, Math.max(0, (opacitySetting ?? 50) / 100))
   const solid = tintAlpha >= 1
   const tint = toCssRgba(parseColor(theme['c-popup-background'] as string), tintAlpha)
   return (
