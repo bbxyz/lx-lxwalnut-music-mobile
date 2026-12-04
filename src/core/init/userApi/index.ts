@@ -25,7 +25,7 @@ import { state as userApiState } from '@/store/userApi'
 import BackgroundTimer from 'react-native-background-timer'
 import { fetchData } from './request'
 import { getUserApiList } from '@/utils/data'
-import { openUrl, tipDialog } from '@/utils/tools'
+import { tipDialog, toast } from '@/utils/tools'
 import settingState from '@/store/setting/state'
 import { extractQmcMeta } from '@/core/qmc'
 
@@ -53,13 +53,37 @@ const showUpdateAlert = (apiId: string, { name, log: updateLog, updateUrl }: Upd
       text: global.i18n.t('version_btn_ignore'),
       onPress: () => void setUserApiIgnoredUpdate(apiId, signature),
     },
+    {
+      text: global.i18n.t('user_api_btn_auto_update'),
+      onPress: () => {
+        // 2026-12-04: 第三个按钮直接执行单点更新，复用已验证的音源更新链路。
+        void (async () => {
+          try {
+            const api = userApiState.list.find((item) => item.id === apiId)
+            if (!api?.sourceUrl && updateUrl) await updateUserApiSourceUrl(apiId, updateUrl)
+            const { results } = await updateUserApisFromUrls([apiId])
+            const result = results[0]
+            if (!result) return
+            if (result.status === 'updated') {
+              toast(global.i18n.t('user_api_update_done', { name: result.name }))
+            } else if (result.status === 'unchanged') {
+              toast(global.i18n.t('user_api_update_unchanged'))
+            } else if (result.status === 'failed') {
+              toast(`${global.i18n.t('user_api_update_failed')}: ${result.message ?? ''}`)
+            } else {
+              toast(global.i18n.t('user_api_update_no_url'))
+            }
+          } catch (error) {
+            toast(
+              `${global.i18n.t('user_api_update_failed')}: ${
+                error instanceof Error ? error.message : String(error)
+              }`
+            )
+          }
+        })()
+      },
+    },
   ]
-  if (updateUrl) {
-    buttons.push({
-      text: global.i18n.t('user_api_update_alert_open_url'),
-      onPress: () => setTimeout(() => void openUrl(updateUrl), 300),
-    })
-  }
   Alert.alert('', message, buttons)
 }
 
