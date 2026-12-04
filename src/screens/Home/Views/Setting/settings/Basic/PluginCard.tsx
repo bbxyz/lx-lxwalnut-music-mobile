@@ -49,6 +49,7 @@ interface PluginCardProps {
   onAllowUpdateAlertChange: (enabled: boolean) => void
   onAutoUpdateChange: (enabled: boolean) => void
   onUpdate: () => void
+  onSetSourceUrl: () => void
   onShare: () => void
   onUninstall: () => void
   onExport: () => void
@@ -70,6 +71,7 @@ export default memo(
     onAllowUpdateAlertChange,
     onAutoUpdateChange,
     onUpdate,
+    onSetSourceUrl,
     onShare,
     onUninstall,
     onExport,
@@ -155,6 +157,7 @@ export default memo(
         </View>
         <View style={styles.actions}>
           <ActionBtn icon="arrow-path" label={t('user_api_update')} onPress={onUpdate} />
+          <ActionBtn icon="link" label={t('user_api_source_url_title')} onPress={onSetSourceUrl} />
           <ActionBtn
             icon="trash-outline"
             label={t('plugin_card_uninstall')}

@@ -23,6 +23,7 @@ import ScriptImportExport, {
 import ApiSourceByPlatform from './ApiSourceByPlatform'
 import PluginCard from './PluginCard'
 import ActionBtn from './UserApiUpdateAllButton'
+import UserApiSourceUrlModal, { type UserApiSourceUrlModalType } from './UserApiSourceUrlModal'
 
 const apiSourceList = apiSourceInfo.map((api) => ({
   id: api.id,
@@ -87,6 +88,7 @@ export default memo(() => {
   }, [apiStatus, t])
 
   const scriptImportExportRef = useRef<ScriptImportExportType>(null)
+  const sourceUrlModalRef = useRef<UserApiSourceUrlModalType>(null)
   const handleExport = useCallback((id: string) => {
     scriptImportExportRef.current?.export(id)
   }, [])
@@ -110,6 +112,7 @@ export default memo(() => {
       if (updatingIds[item.id] || updatingAll) return
       if (!item.sourceUrl?.trim()) {
         toast(t('user_api_update_no_url'))
+        sourceUrlModalRef.current?.show(item.id)
         return
       }
       setUpdatingIds((prev) => ({ ...prev, [item.id]: true }))
@@ -150,7 +153,14 @@ export default memo(() => {
         for (const item of results) next[item.id] = item
         return next
       })
-      toast(t('user_api_update_all_done', { num: summary.updated }))
+      toast(
+        t('user_api_update_all_done', {
+          num: summary.updated,
+          unchanged: summary.unchanged,
+          skipped: summary.skipped,
+          failed: summary.failed,
+        })
+      )
     } catch (error) {
       toast(
         error instanceof Error
@@ -261,6 +271,9 @@ export default memo(() => {
                 onUpdate={() => {
                   void handleUpdateOne(api)
                 }}
+                onSetSourceUrl={() => {
+                  sourceUrlModalRef.current?.show(api.id, api.sourceUrl)
+                }}
                 onShare={() => {
                   handleShare(api.homepage)
                 }}
@@ -276,6 +289,7 @@ export default memo(() => {
         </View>
       ) : null}
       <ScriptImportExport ref={scriptImportExportRef} />
+      <UserApiSourceUrlModal ref={sourceUrlModalRef} />
     </View>
   )
 })
