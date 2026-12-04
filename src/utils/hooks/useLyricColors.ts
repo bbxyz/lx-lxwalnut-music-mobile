@@ -25,10 +25,10 @@ export default function useLyricColors(): LyricColors | null {
     // 当前行保持全亮，其余行/译文明显压暗；逐字未唱部分也相应降低。
     return {
       active: ink,
-      inactive: rgba(isLightText ? 0.42 : 0.36),
+      inactive: rgba(isLightText ? 0.46 : 0.44),
       activeTranslation: rgba(isLightText ? 0.78 : 0.72),
-      inactiveTranslation: rgba(isLightText ? 0.38 : 0.32),
-      wordUnplayed: rgba(isLightText ? 0.32 : 0.28),
+      inactiveTranslation: rgba(isLightText ? 0.42 : 0.36),
+      wordUnplayed: rgba(isLightText ? 0.34 : 0.3),
     }
   }, [ink])
 }
