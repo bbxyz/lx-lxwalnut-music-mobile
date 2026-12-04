@@ -170,17 +170,6 @@ if (releaseRequested && releaseSigning == null) {
     )
 }
 
-// 2026-12-03: Lyricon provider 0.1.70 pulls androidx.core 1.17.0, whose AAR metadata
-// demands AGP >= 8.9.1. Pin androidx.core back to a compileSdk-35-era version so the
-// toolchain (AGP 8.6.1 / Gradle 8.8) stays untouched. Lyricon itself only needs
-// compileSdk 36, which AGP 8.6.1 accepts (its own warning is non-blocking).
-configurations.all {
-    resolutionStrategy {
-        force 'androidx.core:core:1.13.1'
-        force 'androidx.core:core-ktx:1.13.1'
-    }
-}
-
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -259,8 +248,6 @@ dependencies {
     // implementation "androidx.javascriptengine:javascriptengine:1.0.0-alpha07"
     // implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     implementation 'wang.harlon.quickjs:wrapper-android:2.4.0'
-    // 2026-12-03: status bar lyrics via Lyricon (词幕) provider SDK.
-    implementation 'io.github.proify.lyricon:provider:0.1.70'
 
   if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

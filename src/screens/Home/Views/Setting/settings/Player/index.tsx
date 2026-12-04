@@ -5,7 +5,6 @@ import { useSettingValue } from '@/store/setting/hook'
 import Section from '../../components/Section'
 import IsEnableWordByWordLyric from '../Basic/IsEnableWordByWordLyric'
 import IsShowBluetoothLyric from './IsShowBluetoothLyric'
-import StatusBarLyric from './StatusBarLyric'
 import IsPlayDetailKeepAwake from '../Basic/IsPlayDetailKeepAwake'
 import IsEnableAudioPreload from './IsEnableAudioPreload'
 import IsEnableCacheValidation from './IsEnableCacheValidation'
@@ -32,7 +31,6 @@ export const PlayerStyleSettings = () => {
       <IsEnableAudioPreload />
       <IsEnableCacheValidation />
       <IsShowBluetoothLyric />
-      <StatusBarLyric />
       <IsPlayDetailKeepAwake />
       <IsAutoCleanPlayedList />
       <IsHandleAudioFocus />
