@@ -16,6 +16,7 @@ import {
   setUserApiIgnoredUpdate,
   setUserApiList,
   setUserApiStatus,
+  updateUserApiSourceUrl,
   updateUserApisFromUrls,
   type UserApiAdapter,
   type UserApiRuntimeApis,
@@ -34,6 +35,11 @@ const getUpdateAlertSignature = (apiId: string, update: UpdateInfoParams) =>
 const requestId = () => `request__${Math.random().toString().substring(2)}`
 
 const showUpdateAlert = (apiId: string, { name, log: updateLog, updateUrl }: UpdateInfoParams) => {
+  // 2026-12-04: 老音源（安装时未记录 sourceUrl）会在脚本自己的更新提醒里给出 updateUrl。
+  // 趁这个机会把它记为 sourceUrl，重启后即可自动更新，无需用户手动填写。
+  if (updateUrl && !userApiState.list.find((api) => api.id === apiId)?.sourceUrl) {
+    void updateUserApiSourceUrl(apiId, updateUrl).catch(() => {})
+  }
   if (!name && !updateLog) return
   const message =
     `${global.i18n.t('user_api_update_alert', { name: name || apiId })}\n${updateLog || ''}`.trim()
