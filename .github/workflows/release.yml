@@ -33,10 +33,10 @@ jobs:
           cd android
           # Remove local JDK path for GitHub Actions (use JAVA_HOME set by actions/setup-java)
           sed -i '/^org.gradle.java.home=/d' gradle.properties
-          echo ${{ secrets.MYAPP_KEYSTORE_BASE64 }} | base64 --decode > app/${{ secrets.MYAPP_UPLOAD_STORE_FILE }}
+          keytool -genkeypair -v -keystore app/fork-release.jks -storepass forkpass123 -keypass forkpass123 -alias forkrelease -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WorkBuddy Fork Build, OU=Dev, O=Local, L=Unknown, ST=Unknown, C=CN"
           chmod +x ./gradlew
-          ./gradlew assembleRelease -PMYAPP_UPLOAD_STORE_FILE='${{ secrets.MYAPP_UPLOAD_STORE_FILE }}' -PMYAPP_UPLOAD_KEY_ALIAS='${{ secrets.MYAPP_UPLOAD_KEY_ALIAS }}' -PMYAPP_UPLOAD_STORE_PASSWORD='${{ secrets.MYAPP_UPLOAD_STORE_PASSWORD }}' -PMYAPP_UPLOAD_KEY_PASSWORD='${{ secrets.MYAPP_UPLOAD_KEY_PASSWORD }}'
-          rm -f app/${{ secrets.MYAPP_UPLOAD_STORE_FILE }}
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -PMYAPP_UPLOAD_STORE_FILE=fork-release.jks -PMYAPP_UPLOAD_KEY_ALIAS=forkrelease -PMYAPP_UPLOAD_STORE_PASSWORD=forkpass123 -PMYAPP_UPLOAD_KEY_PASSWORD=forkpass123
+          rm -f app/fork-release.jks
 
       - name: Get package version
         id: package_version
@@ -132,9 +132,5 @@ jobs:
           tag_name: ${{ needs.Android.outputs.release_tag }}
           files: |
             artifacts/lx-lxwalnut-music-mobile-v${{ needs.Android.outputs.package_version }}-arm64-v8a.apk
-            artifacts/lx-lxwalnut-music-mobile-v${{ needs.Android.outputs.package_version }}-armeabi-v7a.apk
-            artifacts/lx-lxwalnut-music-mobile-v${{ needs.Android.outputs.package_version }}-x86_64.apk
-            artifacts/lx-lxwalnut-music-mobile-v${{ needs.Android.outputs.package_version }}-x86.apk
-            artifacts/lx-lxwalnut-music-mobile-v${{ needs.Android.outputs.package_version }}-universal.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

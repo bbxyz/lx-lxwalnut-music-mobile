@@ -14,7 +14,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import BlurBackdropView from '@/components/BlurBackdropView'
+import { BlurView } from '@react-native-community/blur'
 import { useSurface, useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { parseColor, toCssRgba } from '@/utils/color'
@@ -141,7 +141,12 @@ const Component = <T extends ItemT<T>>(
           ]}
         >
           {tintAlpha < 1 && (
-            <BlurBackdropView style={StyleSheet.absoluteFill} blurRadius={BLUR_AMOUNT} />
+            <BlurView
+              style={StyleSheet.absoluteFill}
+              blurType={theme.isDark ? 'dark' : 'light'}
+              blurAmount={BLUR_AMOUNT}
+              overlayColor="transparent"
+            />
           )}
           <View
             style={[StyleSheet.absoluteFill, { backgroundColor: tint }]}

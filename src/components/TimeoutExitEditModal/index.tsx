@@ -16,6 +16,7 @@ import AnimatedSlideUpPanel, {
   type AnimatedSlideUpPanelType,
 } from '@/components/common/AnimatedSlideUpPanel'
 import Text from '@/components/common/Text'
+import Input from '@/components/common/Input'
 import { SheetFrame, useSheetPalette } from '@/components/common/menu/sheetKit'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
@@ -282,6 +283,7 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
       const parsed = Math.trunc(Number(savedMinutes))
       return Number.isFinite(parsed) && parsed > 0 ? clampMinutes(parsed) : 30
     })
+    const [inputText, setInputText] = useState(() => String(minutes))
 
     const { armed, playedRef } = useTimerArmed(timeInfo.active)
 
@@ -319,24 +321,33 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
       return Math.max(60, target * 60)
     }, [armed, savedMinutes, minutes])
 
-    const pickPreset = useCallback(
+    const applyMinutes = useCallback(
       (value: number) => {
-        setMinutes(value)
-        if (armed) startTimer(value)
+        const target = clampMinutes(value)
+        setMinutes(target)
+        setInputText(String(target))
+        if (armed) startTimer(target)
       },
       [armed, startTimer]
     )
 
-    const dragMinutes = useCallback(
-      (value: number) => {
-        setMinutes(value)
-        if (armed) startTimer(value)
-      },
-      [armed, startTimer]
-    )
+    const commitInput = useCallback(() => {
+      const match = /(\d+)/.exec(inputText.trim())
+      if (!match) {
+        setInputText(String(minutes))
+        return
+      }
+      const value = parseInt(match[1], 10)
+      if (value > MAX_MINUTES) {
+        toast(t('timeout_exit_tip_max', { num: MAX_MINUTES }))
+        setInputText(String(minutes))
+        return
+      }
+      applyMinutes(Math.max(1, value))
+    }, [applyMinutes, inputText, minutes, t])
 
     return (
-      <AnimatedSlideUpPanel ref={panelRef} height={sheetHeight} inline keepMounted>
+      <AnimatedSlideUpPanel ref={panelRef} height={sheetHeight} inline keepMounted keyboardAware>
         <SheetFrame
           title={t('timeout_exit_title')}
           onDragClose={() => panelRef.current?.setVisible(false)}
@@ -385,7 +396,7 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
                     <Pressable
                       key={value}
                       onPress={() => {
-                        pickPreset(value)
+                        applyMinutes(value)
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
@@ -412,7 +423,64 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
                 })}
               </View>
 
-              <Timeline minutes={minutes} onChange={dragMinutes} />
+              <Timeline minutes={minutes} onChange={applyMinutes} />
+
+              <View
+                style={{
+                  marginTop: s(10),
+                  paddingTop: s(10),
+                  borderTopWidth: 1,
+                  borderTopColor: palette.chip,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: s(8),
+                }}
+              >
+                <Text size={12} color={palette.fg2} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {t('timeout_exit_input_tip')}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    width: s(92),
+                    height: s(38),
+                    borderRadius: s(10),
+                    backgroundColor: palette.chip,
+                    paddingHorizontal: s(8),
+                  }}
+                >
+                  <Input
+                    value={inputText}
+                    onChangeText={setInputText}
+                    keyboardType="number-pad"
+                    returnKeyType="done"
+                    placeholder="1-1440"
+                    onSubmitEditing={commitInput}
+                    onBlur={commitInput}
+                    style={{ color: palette.fg, fontSize: s(14), textAlign: 'right' }}
+                  />
+                  <Text size={11} color={palette.fg2} style={{ marginLeft: s(4) }}>
+                    {t('timeout_exit_min')}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={commitInput}
+                  accessibilityRole="button"
+                  style={{
+                    height: s(38),
+                    paddingHorizontal: s(12),
+                    borderRadius: s(10),
+                    backgroundColor: palette.accent,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text size={12} color={palette.accentFg} numberOfLines={1}>
+                    {t('timeout_exit_btn_update')}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
 
             <View
