@@ -98,7 +98,7 @@ const useTimerArmed = (extraActive: boolean) => {
 }
 
 const CountdownBar = memo(({ totalSeconds }: { totalSeconds: number }) => {
-  const { s, palette } = useSheetPalette()
+  const { s, palette, ak } = useSheetPalette()
   const timer = useTimeoutExitTimeInfo()
   const armed = timer.time >= 0 || timer.isPlayedStop
   const remaining = armed ? timer.time : totalSeconds
@@ -134,7 +134,7 @@ const CountdownBar = memo(({ totalSeconds }: { totalSeconds: number }) => {
           marginTop: s(10),
           height: s(7),
           borderRadius: s(4),
-          backgroundColor: palette.chip,
+          backgroundColor: ak.accentSubtle,
           overflow: 'hidden',
         }}
       >
@@ -343,6 +343,7 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(
     }, [])
 
     useEffect(() => {
+      customAlertRef.current?.setVisible(customVisible)
       if (!customVisible) return
       const id = requestAnimationFrame(() => customInputRef.current?.focus())
       return () => cancelAnimationFrame(id)
