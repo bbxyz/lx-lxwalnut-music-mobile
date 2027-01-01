@@ -124,7 +124,7 @@ const Component = <T extends ItemT<T>>(
     transform: [{ translateY: translateY.value }, { scaleY: scaleY.value }],
   }))
 
-  const tintAlpha = Math.min(1, Math.max(0, (opacitySetting ?? 70) / 100))
+  const tintAlpha = Math.min(1, Math.max(0, (opacitySetting ?? 50) / 100))
   const tint = toCssRgba(parseColor(theme['c-popup-background'] as string), tintAlpha)
 
   const component = useMemo(

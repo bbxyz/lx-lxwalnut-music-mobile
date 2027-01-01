@@ -163,7 +163,7 @@ const defaultSetting: LX.AppSetting = {
   'player.isS2t': false,
   'player.isShowBluetoothLyric': false,
   'player.isEnableWordByWordLyric': false,
-  'player.isOldPlayerStyle': true,
+  'player.isOldPlayerStyle': false,
   'player.isFixedBottomPlayer': false,
   'player.enableAutoToggleSource': false,
   'player.toggleSourceMaxRetry': 3,
@@ -189,7 +189,7 @@ const defaultSetting: LX.AppSetting = {
   'playDetail.isShowSource': true,
   'playDetail.isShowQuality': true,
   'playDetail.isShowAlbumName': true,
-  'playDetail.style.newUI': 'v3',
+  'playDetail.style.newUI': 'v2',
   'playDetail.style.align': 'center',
   'playDetail.style.miniLyricAlign': 'center',
   'playDetail.style.coverSize': 150,
@@ -198,7 +198,7 @@ const defaultSetting: LX.AppSetting = {
   'playDetail.vertical.style.lrcFontSize': 250,
   'playDetail.horizontal.style.lrcFontSize': 220,
   'playDetail.isShowLyricProgressSetting': true,
-  'playDetail.bgDynamic': true,
+  'playDetail.bgDynamic': false,
   'playDetail.bgMaskStyle': 'original',
   'playDetail.bgTune': cloneOriginalTune(),
   'playDetail.bgTuneRev': BG_TUNE_REV,
@@ -306,7 +306,7 @@ const defaultSetting: LX.AppSetting = {
   'theme.picOpacity': 60,
   'theme.bottomPlayerBgOpacity': 95,
   'theme.bottomPlayerBgRadius': 16,
-  'theme.searchTipOpacity': 70,
+  'theme.searchTipOpacity': 50,
 }
 
 if (new Date().getMonth() < 2) {
