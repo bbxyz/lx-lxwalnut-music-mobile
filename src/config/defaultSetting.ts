@@ -4,7 +4,7 @@ import { BG_TUNE_REV, cloneOriginalTune } from '@/core/bgTune'
 
 const defaultSetting: LX.AppSetting = {
   version: '2.16',
-  'version.autoCheckUpdate': true,
+  'version.autoCheckUpdate': false,
   'common.isAutoTheme': false,
   'common.isDarkTheme': false,
   'common.langId': null,
